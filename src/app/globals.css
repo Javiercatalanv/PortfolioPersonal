@@ -1,0 +1,231 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Tokens — Apple semantic colour system
+   Dark is the default. Both themes are tuned separately, not inverted.
+--------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    --canvas: 0 0 0;
+    --surface: 28 28 30;
+    --raised: 44 44 46;
+    --line: 62 62 66;
+    --ink: 255 255 255;
+    --ink-secondary: 152 152 159;
+    --ink-tertiary: 118 118 124;
+    --accent: 10 132 255;
+    --accent-pressed: 74 162 255;
+    --on-accent: 255 255 255;
+    --danger: 255 69 58;
+    --on-danger: 255 255 255;
+    --success: 48 209 88;
+
+    /* Material: the tint that sits behind backdrop-filter surfaces. */
+    --material: 28 28 30;
+    --material-opacity: 0.68;
+    --material-edge: 255 255 255;
+    --material-edge-opacity: 0.12;
+    --scrim-opacity: 0.5;
+
+    --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
+      system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+    --header-height: 3.25rem;
+  }
+
+  [data-theme='light'] {
+    --canvas: 242 242 247;
+    --surface: 255 255 255;
+    --raised: 255 255 255;
+    --line: 209 209 214;
+    --ink: 0 0 0;
+    --ink-secondary: 108 108 112;
+    --ink-tertiary: 142 142 147;
+    --accent: 0 122 255;
+    --accent-pressed: 0 96 214;
+    --on-accent: 255 255 255;
+    --danger: 255 59 48;
+    --on-danger: 255 255 255;
+    --success: 52 199 89;
+
+    --material: 250 250 252;
+    --material-opacity: 0.72;
+    --material-edge: 255 255 255;
+    --material-edge-opacity: 0.5;
+    --scrim-opacity: 0.28;
+  }
+
+  html {
+    /* Scroll is smooth only for people who have not asked otherwise. */
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-height) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
+    /* Respect the user's text size: layout spacing is in rem, so it scales. */
+    font-size: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body text-ink;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+    /* Removes the 300ms tap delay without disabling zoom. */
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    /* Hierarchy comes from weight + size + leading as a set. */
+    @apply font-semibold text-ink;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-[3px] ring-accent/70 ring-offset-2 ring-offset-canvas;
+  }
+
+  ::selection {
+    background-color: rgb(var(--accent) / 0.32);
+  }
+
+  /* Ease the theme change: no abrupt brightness jump. */
+  html[data-theme] body {
+    transition: background-color 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-shell px-5 sm:px-8;
+  }
+
+  /* --- Materials -----------------------------------------------------------
+     A translucent floating layer with content scrolling underneath. The bright
+     top edge reads as light catching the material. Never stack two of these.
+  ----------------------------------------------------------------------- */
+  .material {
+    background-color: rgb(var(--material) / var(--material-opacity));
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-top: 1px solid rgb(var(--material-edge) / var(--material-edge-opacity));
+  }
+
+  /* Bigger surfaces read as thicker: more blur than the chrome above. */
+  .material-thick {
+    background-color: rgb(var(--material) / calc(var(--material-opacity) + 0.14));
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+  }
+
+  /* Vibrancy: text over a translucent surface needs weight, not flat grey. */
+  .on-material {
+    @apply font-medium text-ink;
+    letter-spacing: 0.005em;
+  }
+
+  /* A scroll edge effect replaces the 1px divider under floating chrome. */
+  .scroll-edge::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 1.25rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(var(--canvas) / 0.65), transparent);
+    opacity: var(--scroll-edge-opacity, 0);
+    transition: opacity 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .card {
+    @apply rounded-lg bg-surface;
+    box-shadow: 0 1px 0 0 rgb(var(--line) / 0.6) inset, 0 4px 16px -8px rgb(0 0 0 / 0.25);
+  }
+
+  .label-caps {
+    @apply font-mono text-caption uppercase text-ink-tertiary;
+    letter-spacing: 0.08em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /* Instant, continuous press feedback. Never wait for pointer-up. */
+  .press {
+    transition: transform 100ms ease-out, background-color 100ms ease-out;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  .sr-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Accessibility preferences — three independent signals
+--------------------------------------------------------------------------- */
+
+/* Reduced motion: gentler, non-vestibular equivalents. Not "no feedback". */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .press:active {
+    transform: none;
+    background-color: rgb(var(--raised));
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Reduced transparency: frostier and near-solid, blur dropped. */
+@media (prefers-reduced-transparency: reduce) {
+  .material,
+  .material-thick {
+    background-color: rgb(var(--surface));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top-color: rgb(var(--line));
+  }
+  :root {
+    --scrim-opacity: 0.72;
+  }
+}
+
+/* Increased contrast: solid backgrounds with a defined border. */
+@media (prefers-contrast: more) {
+  :root {
+    --ink-secondary: 214 214 220;
+    --ink-tertiary: 190 190 196;
+    --line: 130 130 136;
+  }
+  [data-theme='light'] {
+    --ink-secondary: 44 44 46;
+    --ink-tertiary: 66 66 68;
+    --line: 100 100 106;
+  }
+  .material,
+  .material-thick {
+    background-color: rgb(var(--surface));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgb(var(--line));
+  }
+  .card {
+    border: 1px solid rgb(var(--line));
+  }
+}
